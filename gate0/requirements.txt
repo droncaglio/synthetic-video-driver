@@ -1,0 +1,12 @@
+# Ambiente do Gate 0 (Ada, RTX 4500 Ada 24 GB). torch instalado antes, com CUDA 12.6.
+diffusers==0.43.0
+transformers>=4.49
+accelerate>=1.1
+sentencepiece
+ftfy
+imageio
+imageio-ffmpeg
+opencv-python-headless
+numpy
+pyyaml
+huggingface_hub[cli]

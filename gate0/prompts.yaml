@@ -1,0 +1,27 @@
+# Gate 0: prompts de geração I2V a partir de frames reais da cabine (IR monocromático).
+# Cada classe positiva tem o gêmeo neutro (mesma seed, mesmo frame), ideia 1 do P2.
+style: >-
+  Black and white infrared in-cab dashcam footage, fixed camera mounted on the dashboard
+  facing a truck driver, low light, grainy monochrome night-vision look, the camera does not move.
+neutral: >-
+  The driver keeps driving normally, both hands on the steering wheel, looking at the road,
+  small natural head movements.
+classes:
+  smoking: >-
+    The driver takes a cigarette with his right hand, brings it to his lips, takes a puff
+    and lowers the hand, exhaling a little smoke.
+  phone_call: >-
+    The driver picks up a mobile phone with his right hand and holds it against his right ear,
+    talking on the phone while driving.
+  eating: >-
+    The driver lifts a sandwich with his right hand, takes a bite and chews while driving.
+  drinking: >-
+    The driver raises a cup with his right hand, drinks from it and lowers it.
+  yawning: >-
+    The driver opens his mouth wide in a long yawn, eyes squinting, then closes his mouth.
+  microsleep: >-
+    The driver's eyelids slowly close, his head drops forward for a moment, then he jerks
+    awake and lifts his head.
+negative: >-
+  color, colorful, text, subtitles, watermark, logo, camera motion, zoom, cut, extra fingers,
+  deformed hands, blurry face
