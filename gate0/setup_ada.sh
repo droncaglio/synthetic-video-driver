@@ -5,7 +5,8 @@ set -euo pipefail
 ENV=p2-video
 source "$(conda info --base)/etc/profile.d/conda.sh"
 if ! conda env list | grep -q "^$ENV "; then
-  conda create -y -n "$ENV" python=3.11
+  # conda-forge evita o aceite de termos de uso dos canais padrão da Anaconda (conda >= 25)
+  conda create -y -n "$ENV" -c conda-forge --override-channels python=3.11
 fi
 conda activate "$ENV"
 pip install --upgrade pip
