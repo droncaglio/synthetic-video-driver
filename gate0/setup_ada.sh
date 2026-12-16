@@ -15,6 +15,6 @@ pip install -r gate0/requirements.txt
 python -c "import torch, diffusers; print('torch', torch.__version__, 'cuda', torch.cuda.is_available(), '| diffusers', diffusers.__version__)"
 python -c "from diffusers import WanImageToVideoPipeline, Kandinsky6TI2VAPipeline; print('pipelines ok')"
 df -h ~ | tail -1
-hf download Wan-AI/Wan2.2-TI2V-5B-Diffusers --exclude "assets/*" "examples/*"
+hf download Wan-AI/Wan2.2-TI2V-5B-Diffusers --exclude "assets/*" --exclude "examples/*"
 hf download kandinskylab/Kandinsky-6.0-Lite-5s-Diffusers --exclude "assets/*"
 du -sh ~/.cache/huggingface/hub/models--Wan-AI--Wan2.2-TI2V-5B-Diffusers ~/.cache/huggingface/hub/models--kandinskylab--Kandinsky-6.0-Lite-5s-Diffusers
