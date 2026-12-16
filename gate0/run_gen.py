@@ -7,8 +7,10 @@ Modelos:
 Retomável: pula jobs cujo mp4 já existe. Saída: OUT/<model>/<id>.mp4 + OUT/<model>/log.jsonl
 Uso: python gate0/run_gen.py --model wan5b --jobs jobs.jsonl --out OUT [--limit 2] [--steps 50]
 """
-import argparse, json, pathlib, time
+import argparse, json, os, pathlib, time, traceback
 
+# reduz fragmentação: o OOM do Kandinsky na 1ª rodada foi com ~1.7 GB pedidos e pouco livre
+os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
 import torch
 from diffusers.utils import export_to_video, load_image
 
@@ -43,6 +45,10 @@ else:
         "kandinskylab/Kandinsky-6.0-Lite-5s-Diffusers", torch_dtype=torch.bfloat16)
     H, W, FPS = 480, 864, 24
 pipe.enable_model_cpu_offload()
+# decodificar 121 quadros de uma vez estoura 24 GB no Kandinsky: VAE em tiles/fatias quando suportado
+for fn in ("enable_tiling", "enable_slicing"):
+    if hasattr(pipe.vae, fn):
+        getattr(pipe.vae, fn)(); print(f"vae.{fn}() ligado", flush=True)
 print(f"modelo carregado em {time.time() - t_load:.0f}s", flush=True)
 
 log = open(out / "log.jsonl", "a")
@@ -59,7 +65,9 @@ for j in todo:
         export_to_video(o.frames[0], str(mp4), fps=FPS)
     except Exception as e:  # registra e segue: a taxa de falha também é resultado do Gate 0
         rec["error"] = repr(e)[:2000]
+        rec["where"] = "".join(traceback.format_tb(e.__traceback__)[-3:])[-1500:]
     rec["seconds"] = round(time.time() - t0, 1)
     rec["peak_vram_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
     log.write(json.dumps(rec) + "\n"); log.flush()
+    torch.cuda.empty_cache()
     print(f"{j['id']}: {rec['seconds']}s, {rec['peak_vram_gb']} GB {'ERRO ' + rec['error'][:200] if 'error' in rec else 'ok'}", flush=True)
