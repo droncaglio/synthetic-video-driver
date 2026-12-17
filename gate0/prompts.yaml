@@ -9,21 +9,30 @@ neutral: >-
   small natural head movements.
 classes:
   smoking: >-
-    The driver takes a cigarette with his right hand, brings it to his lips, takes a puff
-    and lowers the hand, exhaling a little smoke.
+    The driver holds a thin white cigarette between the index and middle fingers of his right
+    hand, brings it to his lips, takes a puff, then lowers the hand back near the steering wheel
+    still holding the lit cigarette between his fingers, and exhales a little smoke.
+    The cigarette stays visible in his hand until the end.
   phone_call: >-
     The driver picks up a mobile phone with his right hand and holds it against his right ear,
     talking on the phone while driving.
   eating: >-
     The driver lifts a sandwich with his right hand, takes a bite and chews while driving.
   drinking: >-
-    The driver raises a cup with his right hand, drinks from it and lowers it.
+    The driver holds a paper cup in his right hand, raises it to his mouth, takes a sip,
+    then lowers the hand still holding the cup at chest height.
+    The cup stays visible in his hand until the end.
   yawning: >-
-    The driver opens his mouth wide in a long yawn, eyes squinting, then closes his mouth.
+    The tired driver gives a natural, moderate yawn: his mouth opens gradually, his eyes
+    narrow and his head tilts slightly back for about two seconds, then he closes his mouth
+    and keeps looking at the road. Subtle, realistic, not exaggerated.
   microsleep: >-
-    The driver's eyelids slowly close, his head drops forward for a moment, then he jerks
-    awake and lifts his head.
+    The drowsy driver keeps facing the road; his eyelids grow heavy and close completely,
+    his eyes stay shut for about one second while his head slowly nods forward and down,
+    then he suddenly jerks his head up and opens his eyes wide, startled. The closed eyes
+    are clearly visible on his face; he is not looking at his lap.
 negative: >-
   color, colorful, text, subtitles, watermark, logo, on-screen display, camera motion, zoom in,
-  zoom out, close-up, reframing, camera shake, pan, cut, scene change, extra fingers,
+  zoom out, close-up, reframing, camera shake, pan, cut, scene change, screaming,
+  exaggerated expression, cartoon, object disappearing, extra fingers,
   deformed hands, blurry face
