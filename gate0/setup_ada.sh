@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Prepara a Ada para o Gate 0: ambiente conda p2-video + download dos pesos.
-# Uso (na raiz do repo, na Ada): bash gate0/setup_ada.sh
+# Prepara a máquina (108 ou 113, RTX 4500 Ada) para o Gate 0: ambiente conda p2-video + download dos pesos.
+# Uso (na raiz do repo, na máquina): bash gate0/setup_ada.sh
 set -euo pipefail
 ENV=p2-video
 source "$(conda info --base)/etc/profile.d/conda.sh"

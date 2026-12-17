@@ -1,7 +1,7 @@
 # Gate 0 — geração rápida a partir de frames reais da cabine
 
 Objetivo: ver, sem treinar nada, se modelos abertos de imagem→vídeo geram os comportamentos raros
-a partir de um frame IR real, mantendo o visual IR, e quanto custa por clip na Ada (24 GB).
+a partir de um frame IR real, mantendo o visual IR, e quanto custa por clip numa RTX 4500 Ada (24 GB; máquinas 108 e 113).
 Cada classe positiva é gerada junto com um **gêmeo neutro** (mesmo frame e seed, prompt neutro),
 base da ideia de pares contrafactuais do Paper 2.
 

@@ -1,4 +1,4 @@
-# Ambiente do Gate 0 (Ada, RTX 4500 Ada 24 GB). torch instalado antes, com CUDA 12.6.
+# Ambiente do Gate 0 (108 ou 113, RTX 4500 Ada 24 GB). torch instalado antes, com CUDA 12.6.
 diffusers==0.43.0
 transformers>=4.49
 accelerate>=1.1
