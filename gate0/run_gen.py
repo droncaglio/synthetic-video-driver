@@ -62,7 +62,9 @@ for j in todo:
         o = pipe(prompt=j["prompt"], negative_prompt=j["negative"], image=img,
                  height=H, width=W, num_frames=121, num_inference_steps=a.steps,
                  guidance_scale=5.0, generator=torch.Generator("cpu").manual_seed(j["seed"]))
-        export_to_video(o.frames[0], str(mp4), fps=FPS)
+        tmp = mp4.with_suffix(".part.mp4")  # só vira .mp4 se a exportação terminar: falha não deixa arquivo
+        export_to_video(o.frames[0], str(tmp), fps=FPS)
+        tmp.rename(mp4)
     except Exception as e:  # registra e segue: a taxa de falha também é resultado do Gate 0
         rec["error"] = repr(e)[:2000]
         rec["where"] = "".join(traceback.format_tb(e.__traceback__)[-3:])[-1500:]
