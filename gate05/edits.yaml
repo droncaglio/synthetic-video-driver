@@ -1,0 +1,26 @@
+# Gate 0.5: edição da âncora (identidade sintética e cinto) antes do I2V.
+# Identidades são INVENTADAS pelo modelo (nunca foto de pessoa real: LGPD/direito de imagem).
+keep: >-
+  Keep exactly the same camera framing, pose, hands, steering wheel, truck cabin and background.
+  Keep the black and white infrared night-vision look, grainy and monochrome. Do not add text.
+edits:
+  # --- identidade (só o motorista muda) ---
+  id_woman40: >-
+    Replace the driver with a different person: a woman in her forties with short dark hair,
+    no glasses, wearing the same white polo shirt and the seatbelt across her chest.
+  id_woman30: >-
+    Replace the driver with a different person: a woman around thirty with long hair tied back
+    and rectangular glasses, wearing a dark t-shirt and the seatbelt across her chest.
+  id_man60: >-
+    Replace the driver with a different person: a man around sixty with a short grey beard
+    and a baseball cap, no glasses, wearing a work jacket and the seatbelt across his chest.
+  id_man25: >-
+    Replace the driver with a different person: a young man around twenty-five with dark skin
+    and short curly hair, no glasses, wearing a plain t-shirt and the seatbelt across his chest.
+  # --- cinto (só o cinto muda) ---
+  no_belt: >-
+    Remove the seatbelt: there is no belt strap across the driver's chest or lap, the shirt
+    is visible where the strap was. Change nothing else.
+  belt_under_arm: >-
+    The seatbelt is worn incorrectly: the shoulder strap passes under the driver's right arm
+    instead of over his shoulder. Change nothing else.
