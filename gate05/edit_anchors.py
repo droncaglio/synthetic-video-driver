@@ -23,6 +23,8 @@ ap.add_argument("--only", default="", help="âncoras (stem) separadas por vírgu
 ap.add_argument("--edits", default="", help="edições separadas por vírgula")
 ap.add_argument("--seeds", default="0")
 ap.add_argument("--steps", type=int, default=0, help="0 = padrão do modelo")
+ap.add_argument("--offload", choices=["auto", "model", "sequential"], default="auto",
+                help="auto: klein=model (cabe inteiro), qwen=sequential (20B não cabe em 24 GB)")
 a = ap.parse_args()
 
 E = yaml.safe_load(open(a.edits_file))
@@ -39,12 +41,15 @@ if a.model == "klein":
     from diffusers import Flux2KleinPipeline
     pipe = Flux2KleinPipeline.from_pretrained("black-forest-labs/FLUX.2-klein-4B", torch_dtype=torch.bfloat16)
     kw = dict(num_inference_steps=a.steps or 4, guidance_scale=1.0)
-    pipe.enable_model_cpu_offload()
 else:
     from diffusers import QwenImageEditPlusPipeline
     pipe = QwenImageEditPlusPipeline.from_pretrained("Qwen/Qwen-Image-Edit-2511", torch_dtype=torch.bfloat16)
     kw = dict(num_inference_steps=a.steps or 40, true_cfg_scale=4.0, guidance_scale=1.0, negative_prompt=" ")
-    pipe.enable_model_cpu_offload()
+off = a.offload if a.offload != "auto" else ("model" if a.model == "klein" else "sequential")
+# model: move cada componente inteiro p/ GPU (transformer do Qwen = ~40 GB em bf16 -> OOM em 24 GB)
+# sequential: camada a camada; lento, mas cabe
+getattr(pipe, "enable_model_cpu_offload" if off == "model" else "enable_sequential_cpu_offload")()
+print(f"offload: {off}", flush=True)
 print(f"modelo carregado em {time.time() - t:.0f}s", flush=True)
 params = set(inspect.signature(pipe.__call__).parameters)
 dropped = [k for k in kw if k not in params]
@@ -52,6 +57,7 @@ kw = {k: v for k, v in kw.items() if k in params}
 if dropped: print("parâmetros ignorados (não existem nesta versão):", dropped, flush=True)
 
 log = open(out / "log.jsonl", "a")
+fails = 0
 for anc, k, seed in todo:
     png = out / f"{anc.stem}__{k}__s{seed}.png"
     rec = {"anchor": anc.stem, "edit": k, "seed": seed, "model": a.model, **{x: kw[x] for x in kw if x != "negative_prompt"}}
@@ -71,3 +77,6 @@ for anc, k, seed in todo:
     rec["peak_vram_gb"] = round(torch.cuda.max_memory_allocated() / 2**30, 2)
     log.write(json.dumps(rec) + "\n"); log.flush(); torch.cuda.empty_cache()
     print(f"{png.name}: {rec['seconds']}s {rec['peak_vram_gb']} GB {'ERRO ' + rec['error'][:200] if 'error' in rec else 'ok'}", flush=True)
+    fails = fails + 1 if "error" in rec else 0
+    if fails >= 2:  # depois de um OOM o pipeline fica em estado inconsistente: falha em cascata
+        raise SystemExit("2 erros seguidos: abortando (veja log.jsonl, campo 'where')")
