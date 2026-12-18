@@ -14,7 +14,12 @@ bash gate05/download.sh                                   # uma vez (~82 GB: kle
 python gate05/edit_anchors.py --model klein --anchors <data>/anchors --out <data>/edits
 python gate05/edit_anchors.py --model qwen  --anchors <data>/anchors --out <data>/edits --only a_12h26,a_12h49
 python gate05/review_edits.py --anchors <data>/anchors --dir <data>/edits/klein
+python gate05/harmonize.py --anchors <data>/anchors --dir <data>/edits/klein   # -> edits/klein_harm
 ```
+
+**Harmonizar é obrigatório:** os editores devolvem a imagem ~2x mais clara e com 2-3x mais ruído fino
+que o IR real (atalho fácil para o classificador). `harmonize.py` casa histograma e nível de ruído
+com a âncora original. As âncoras para o I2V saem de `*_harm/`.
 
 O que julgar: o visual IR se manteve? fundo, volante e enquadramento iguais (correlação fora do
 motorista ~1)? a identidade mudou de fato (correlação no motorista bem menor)? o cinto sumiu sem
