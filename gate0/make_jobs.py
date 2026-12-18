@@ -10,11 +10,11 @@ ap.add_argument("--anchors", required=True)
 ap.add_argument("--out", required=True)
 ap.add_argument("--prompts", default=str(pathlib.Path(__file__).with_name("prompts.yaml")))
 ap.add_argument("--seeds", default="0")
-ap.add_argument("--classes", default="")
+ap.add_argument("--classes", default="", help="vazio = todas; 'none' = só o neutro (ex.: âncoras sem cinto)")
 a = ap.parse_args()
 
 P = yaml.safe_load(open(a.prompts))
-classes = [c for c in P["classes"] if not a.classes or c in a.classes.split(",")]
+classes = [] if a.classes == "none" else [c for c in P["classes"] if not a.classes or c in a.classes.split(",")]
 anchors = sorted(pathlib.Path(a.anchors).glob("*.png"))
 with open(a.out, "w") as f:
     for anc in anchors:
