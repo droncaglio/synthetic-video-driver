@@ -5,3 +5,5 @@ data/
 experiments/
 outputs/
 *.mp4
+long_run/logs/
+logs/

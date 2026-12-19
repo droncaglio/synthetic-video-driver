@@ -23,9 +23,9 @@ classes:
     then lowers the hand still holding the cup at chest height.
     The cup stays visible in his hand until the end.
   yawning: >-
-    The tired driver gives a natural, moderate yawn: his mouth opens gradually, his eyes
-    narrow and his head tilts slightly back for about two seconds, then he closes his mouth
-    and keeps looking at the road. Subtle, realistic, not exaggerated.
+    The tired driver yawns: his mouth opens wide in a clear, natural yawn, his eyes squeeze
+    almost shut and his head tilts slightly back; the yawn lasts about two seconds, then he
+    closes his mouth and keeps looking at the road.
   microsleep: >-
     The drowsy driver keeps facing the road; his eyelids grow heavy and close completely,
     his eyes stay shut for about one second while his head slowly nods forward and down,
