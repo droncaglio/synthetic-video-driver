@@ -9,6 +9,7 @@ D=${D:-$HOME/Documentos/Daniel/data/driveandact}
 CSV=$D/ann/activities_3s/a_column_driver/midlevel.chunks_90.csv
 CACHE=$D/cache_a_column_driver
 RUNS=${RUNS:-$HOME/Documentos/Daniel/data/gate1_runs}
+mkdir -p "$RUNS"  # senão o tee do 1º treino não tem onde gravar o log
 for f in 0 1 2 3; do
   for s in 0 1 2; do
     out=$RUNS/R_k5_f${f}_s${s}
