@@ -248,6 +248,10 @@ class TelegramNotifier:
         log.info("Telegram configured; notifications active.")
         return cls(token, chat_id)
 
+    def _redact(self, err: object) -> str:
+        """Exception text without the bot token (requests puts the full URL, /bot<TOKEN>/, in the message)."""
+        return str(err).replace(self.token, "<token>") if getattr(self, "token", "") else str(err)
+
     def send_message(self, text: str) -> bool:
         """
         Send a simple text message to the chat.
@@ -288,7 +292,7 @@ class TelegramNotifier:
             self._handle_send_failure()
             return False
         except requests.exceptions.RequestException as e:
-            log.warning(f"Telegram: error sending message: {e}. Ignoring.")
+            log.warning(f"Telegram: error sending message: {self._redact(e)}. Ignoring.")
             self._handle_send_failure()
             return False
 
@@ -340,7 +344,7 @@ class TelegramNotifier:
                     f"<pre>{tail[:3500]}</pre>"
                 )
             except Exception as e:
-                log.warning(f"Telegram: error in text fallback for large log: {e}")
+                log.warning(f"Telegram: error in text fallback for large log: {self._redact(e)}")
                 return False
 
         try:
@@ -362,7 +366,7 @@ class TelegramNotifier:
             log.warning("Telegram: timeout sending document (30s). Ignoring.")
             return False
         except requests.exceptions.RequestException as e:
-            log.warning(f"Telegram: error sending document: {e}. Ignoring.")
+            log.warning(f"Telegram: error sending document: {self._redact(e)}. Ignoring.")
             return False
 
     def send_separator(self) -> None:

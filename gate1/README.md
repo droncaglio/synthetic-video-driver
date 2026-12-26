@@ -18,6 +18,9 @@ de resultado negativo estão **pré-registrados** (v2, 2026-12-22) antes de qual
 | `data.py` | definições: episódio, janela, rótulos, conjunto de treino por k |
 | `train.py` | treina um braço numa divisão/semente; o teste só com `--eval-test`, uma vez por pasta |
 | `run_R_dev.sh` | passo 1: R nas 4 divisões × 3 sementes, sem abrir o teste |
+| `analyze_power.py` | ruído R×R nos motoristas de desenvolvimento → efeito mínimo detectável (regra do pré-registro) |
+| `splits_ext.py` | sorteios extras sem tocar no `splits.json`: sementes 3–9 e k = 10 aninhado no k = 5 |
+| `recipe_study.py` | emenda pré-A: estudo de estabilização da receita (só R, sem teste), com Telegram |
 
 ## Na 113
 
@@ -39,3 +42,21 @@ bash gate1/run_R_dev.sh
 ```
 
 O 1º treino baixa o código do pytorchvideo (versão fixada) e os pesos Kinetics do X3D-M (~30 MB).
+
+## Estudo de receita (emenda pré-A, 2026-12-26)
+
+Variantes e critério de escolha estão fixados no vault (`p2-gate1-plano`, "Emenda pré-A") e em `VARIANTS`.
+
+```bash
+# na 113, raiz do repo, env p2-video (uma vez): checar scipy, usado na análise
+python -I -c "import scipy" || pip install scipy
+python gate1/recipe_study.py --list
+python gate1/recipe_study.py --smoke      # ~10 min, 1 treino curto por variante (confere GPU e Telegram)
+# valendo, dentro do tmux (~36 treinos de ~45 min, 2 em paralelo):
+python gate1/recipe_study.py
+# depois de escolhida a vencedora (ex.: V5), remedição com sementes novas:
+python gate1/recipe_study.py --variants V5 --seed-start 3
+```
+
+Retomável (rodar o mesmo comando de novo). Não rodar duas instâncias ao mesmo tempo na mesma pasta.
+Resultados em `~/Documentos/Daniel/data/gate1_runs/recipe/<variante>/` (+ `power_s*.json` por variante).

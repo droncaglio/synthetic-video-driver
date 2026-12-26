@@ -10,7 +10,7 @@ e calcula, sem tocar no teste:
 
 Ressalvas (vão junto do número): os motoristas de desenvolvimento também escolhem a época (seleção otimista);
 são só 3 motoristas; réplicas com sorteios de k diferentes superestimam o ruído de A − R (que é pareado no sorteio).
-Uso: python -I gate1/analyze_power.py --runs <pasta gate1_runs> [--out resumo.json]
+Uso: python -I gate1/analyze_power.py --runs <pasta com R_k5_f*_s*> [--k k10] [--seeds 3] [--out resumo.json] [--quiet]
 """
 import argparse
 import csv
@@ -20,7 +20,7 @@ import statistics as st
 from pathlib import Path
 
 TARGETS = ["drinking", "talking_on_phone", "interacting_with_phone"]
-FOLDS, SEEDS, N_TEST, THRESH = range(4), range(3), 12, 0.03
+FOLDS, N_TEST, THRESH = range(4), 12, 0.03
 
 
 def f1s(rows):
@@ -56,8 +56,12 @@ def main():
     ap.add_argument("--runs", required=True, type=Path)
     ap.add_argument("--arm", default="R")
     ap.add_argument("--k", default="k5")
+    ap.add_argument("--seeds", type=int, default=3)
+    ap.add_argument("--seed-start", type=int, default=0)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--quiet", action="store_true", help="imprime só a linha-resumo")
     a = ap.parse_args()
+    SEEDS = range(a.seed_start, a.seed_start + a.seeds)
 
     per_run, drivers, ref = {}, None, None
     for f, s in itertools.product(FOLDS, SEEDS):
@@ -66,6 +70,8 @@ def main():
             raise SystemExit(f"falta {d}/run.json (treino incompleto)")
         cfg = json.loads((d / "run.json").read_text())["config"]
         want = {"fold": f, "seed": s, "arm": a.arm, "k": a.k, "smoke": 0, "eval_test": False}
+        recipe = {k: cfg.get(k) for k in ("lr", "epochs", "warmup", "select", "ema", "backbone_lr_mult", "steps",
+                                          "warmup_steps", "balanced", "balance", "freeze_bn", "batch", "wd", "patience")}
         got = {k: cfg.get(k) for k in want}
         if got != want:
             raise SystemExit(f"{d}: config {got} não bate com {want}")
@@ -83,9 +89,13 @@ def main():
         logged = json.loads((d / "run.json").read_text())["val_macro_f1"]
         if abs(st.mean(pooled) - logged) > 1e-6:
             raise SystemExit(f"{d}: macro-F1 recalculado {st.mean(pooled):.6f} ≠ run.json {logged:.6f}")
-        per_run[(f, s)] = {"pooled": st.mean(pooled), "per_class": pooled, "by_driver": by_drv}
+        per_run[(f, s)] = {"pooled": st.mean(pooled), "per_class": pooled, "by_driver": by_drv, "recipe": recipe}
+    recipes = {json.dumps(v["recipe"], sort_keys=True) for v in per_run.values()}
+    if len(recipes) != 1:
+        raise SystemExit(f"receitas diferentes na mesma pasta: {recipes}")
 
-    # Regra pré-registrada: diferença entre duas réplicas de R por motorista. Réplicas = pares de sementes
+    # Regra pré-registrada: diferença entre duas réplicas de R por motorista. Com mais de 3 sementes os pares
+    # ficam mais correlacionados: o número pré-registrado é o de 3 sementes; com mais, é leitura secundária. Réplicas = pares de sementes
     # dentro da mesma divisão (mesmo conjunto de motoristas de treino); 4 divisões × 3 pares × 3 motoristas.
     diffs = [per_run[(f, s1)]["by_driver"][k] - per_run[(f, s2)]["by_driver"][k]
              for f in FOLDS for s1, s2 in itertools.combinations(SEEDS, 2) for k in drivers]
@@ -97,8 +107,11 @@ def main():
     within = {k: st.mean(st.variance([per_run[(f, s)]["by_driver"][k] for s in SEEDS]) for f in FOLDS) for k in drivers}
 
     pooled_all = [v["pooled"] for v in per_run.values()]
+    # Secundária (não pré-registrada): ruído de treino do macro-F1 agregado, entre sementes dentro da divisão.
+    pooled_within_sd = st.mean(st.variance([per_run[(f, s)]["pooled"] for s in SEEDS]) for f in FOLDS) ** 0.5
     res = {
-        "n_runs": len(per_run), "dev_drivers": drivers,
+        "n_runs": len(per_run), "dev_drivers": drivers, "recipe": next(iter(per_run.values()))["recipe"],
+        "pooled_within_fold_sd": pooled_within_sd,
         "pooled_macro_f1": {"mean": st.mean(pooled_all), "sd": st.stdev(pooled_all),
                             "min": min(pooled_all), "max": max(pooled_all)},
         "per_class_mean": dict(zip(TARGETS, [st.mean(v["per_class"][i] for v in per_run.values()) for i in range(3)])),
@@ -107,12 +120,21 @@ def main():
         "within_fold_sd_by_driver": {k: v ** 0.5 for k, v in within.items()},
         "mde_factor": c, "mde_factor_method": how, "mde": mde, "threshold": THRESH,
         "verdict": "estimativo" if mde > THRESH else "confirmatório possível (sem garantia de poder)",
+        "final_train_loss": st.mean(json.loads((a.runs / f"{a.arm}_{a.k}_f{f}_s{s}" / "run.json").read_text())["history"][-1]["loss"]
+                                    for f, s in per_run),
         "best_epochs": {f"f{f}_s{s}": json.loads((a.runs / f"{a.arm}_{a.k}_f{f}_s{s}" / "run.json").read_text())["best_epoch"]
                         for f, s in per_run},
         "runs": {f"f{f}_s{s}": {"pooled": v["pooled"], "per_class": v["per_class"], "by_driver": v["by_driver"]}
                  for (f, s), v in per_run.items()},
     }
-    print(json.dumps({k: v for k, v in res.items() if k != "runs"}, indent=1, ensure_ascii=False))
+    zeros = [sum(v["per_class"][i] == 0 for v in per_run.values()) for i in range(3)]
+    res["per_class_zero_runs"] = dict(zip(TARGETS, zeros))
+    pc = res["per_class_mean"]
+    line = (f"DP agregado entre sementes {pooled_within_sd:.3f} | macro-F1 dev {res['pooled_macro_f1']['mean']:.3f} "
+            f"(beber {pc['drinking']:.2f}, ligação {pc['talking_on_phone']:.2f}, celular {pc['interacting_with_phone']:.2f}; "
+            f"F1 = 0 em {zeros} treinos) | efeito mínimo pré-reg. {mde:.3f} ({res['verdict']})")
+    res["summary_line"] = line
+    print(line if a.quiet else json.dumps({k: v for k, v in res.items() if k != "runs"}, indent=1, ensure_ascii=False))
     if a.out:
         a.out.write_text(json.dumps(res, indent=1, ensure_ascii=False))
 

@@ -49,12 +49,14 @@ def episode_ranges(chunks):
 
 def train_set(chunks, drivers, keep_eps, k_mode):
     """Chunks de treino de uma divisão/semente.
-    k_mode: 'k5' (só os episódios-alvo em keep_eps), 'k0' (nenhum alvo real), 'all' (todos)."""
+    k_mode: 'k5'/'k10' (só os episódios-alvo em keep_eps), 'k0' (nenhum alvo real), 'all' (todos)."""
     drivers = set(drivers)
     mine = [c for c in chunks if c["driver"] in drivers]
     if k_mode == "all":
         return mine
-    keep = set(keep_eps) if k_mode == "k5" else set()
+    if k_mode not in ("k5", "k10", "k0"):
+        raise ValueError(k_mode)
+    keep = set(keep_eps) if k_mode in ("k5", "k10") else set()
     dropped = collections.defaultdict(list)  # file -> [(start, end)] dos episódios-alvo fora do treino
     for ep, (f, s, e, k) in episode_ranges(mine).items():
         if k < 3 and ep not in keep:
