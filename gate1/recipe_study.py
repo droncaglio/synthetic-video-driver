@@ -14,7 +14,7 @@ Uso (raiz do repo, env p2-video, dentro do tmux):
   python gate1/recipe_study.py --list
   python gate1/recipe_study.py --smoke            # ~10 min: 1 treino curtinho por variante, em <runs>_smoke
   python gate1/recipe_study.py                    # tudo (V2, V5, V3, V4), 2 treinos em paralelo na GPU
-  python gate1/recipe_study.py --variants V2 --seed-start 3   # remedição do vencedor com sementes novas (3–5)
+  python gate1/recipe_study.py --variants V0,V0i1 --seed-start 3   # remedição de V0 + ruído do sorteio (2027-01-02)
 """
 import argparse, json, os, pathlib, shutil, subprocess, sys, threading, time
 
@@ -27,6 +27,10 @@ from src.notifications.telegram import TelegramNotifier  # noqa: E402
 # com lr 5e-4) foi descartada na revisão: épocas fixas sem média não reduziram o ruído nas curvas de V0.
 BASE = ["--steps", "7400", "--warmup-steps", "740", "--select", "last", "--lr", "1e-4", "--ema", "0.999"]
 VARIANTS = {
+    # Experimento de ruído do sorteio (2027-01-02): receita original com sorteios novos (sementes 3–5) e, para cada
+    # sorteio, uma 2ª inicialização (init = semente + 100). V0 = remedição da vencedora; V0i1 = mesmo sorteio, outra init.
+    "V0": dict(k="k5", args=[], desc="receita original (padrões do train.py), init = semente"),
+    "V0i1": dict(k="k5", args=[], init_offset=100, desc="receita original, MESMO sorteio, init = semente + 100"),
     "V2": dict(k="k5", args=BASE, desc="7400 passos fixos, cosseno até zero, lr 1e-4, EMA 0,999, pesos finais"),
     "V5": dict(k="k5", args=BASE + ["--balanced"], desc="V2 + lotes balanceados (1 positivo por classe), CE sem peso"),
     "V3": dict(k="k5", args=BASE + ["--backbone-lr-mult", "0.1", "--freeze-bn"],
@@ -105,6 +109,8 @@ def run_job(v, f, s):
         shutil.rmtree(out, ignore_errors=True)  # sem run.json = incompleto: recomeça do zero
         cmd = [PY, "gate1/train.py", "--csv", CSV, "--cache", CACHE, "--fold", f, "--seed", s, "--k", VARIANTS[v]["k"],
                "--arm", "R", "--out", out, "--workers", a.workers, "--batch", a.batch, *VARIANTS[v]["args"]]
+        if VARIANTS[v].get("init_offset"):
+            cmd += ["--init-seed", s + VARIANTS[v]["init_offset"]]
         if a.smoke:
             cmd += ["--smoke", "64"]
         t0 = time.time()
@@ -217,12 +223,19 @@ def main():
     lines = [f"{v}: {esc(json.loads(power_json(v).read_text())['summary_line'] if power_json(v).exists() else '(sem análise)')}"
              for v in names]
     # V0 = receita original, rodada antes em <runs>/.. (gate1_runs/R_k5_f*_s*): calculada agora, não digitada
+    draw = ""
+    if not a.smoke and {"V0", "V0i1"} <= set(names):
+        p = subprocess.run([PY, "-I", "gate1/analyze_draw_noise.py", "--a", str(RUNS / "V0"), "--b", str(RUNS / "V0i1"),
+                            "--seeds", str(a.seeds), "--seed-start", str(a.seed_start),
+                            "--out", str(RUNS / "draw_noise.json"), "--quiet"], cwd=ROOT, capture_output=True, text=True)
+        draw = p.stdout.strip() or f"análise do sorteio falhou: {(p.stderr.strip().splitlines() or ['?'])[-1]}"
+        say(f"ruído do sorteio: {draw}")
     v0 = (analyze("V0", runs=RUNS.parent, k="k5", seeds=3, seed_start=0, out=False)
           if (RUNS.parent / "R_k5_f0_s0" / "run.json").exists() else "(não encontrada)")
     fail = f"\n❌ Falharam: {esc(', '.join(state['failed']))}" if state["failed"] else ""
     say("fim do estudo de receita\n" + "\n".join(lines),
         f"🏁 <b>{'SMOKE ' if a.smoke else ''}Estudo de receita terminou</b> em {fmt_h(time.time() - state['t0'])}\n"
-        f"V0 (original, época escolhida nos dev): {esc(v0)}\n" + "\n".join(lines) + fail)
+        f"V0 de referência (rodada de 2026-12-23, sementes 0–2): {esc(v0)}\n" + "\n".join(lines) + (f"\n🎲 {esc(draw)}" if draw else "") + fail)
 
 
 if __name__ == "__main__":

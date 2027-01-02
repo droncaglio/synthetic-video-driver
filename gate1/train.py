@@ -15,6 +15,7 @@ Opções do estudo de receita (emenda pré-A, 2026-12-26; padrões = receita v2 
   --freeze-bn          BatchNorm com estatísticas congeladas (modo eval) durante o treino;
   --ema D              avalia a média exponencial dos pesos (decaimento D por passo; 0 = desligado);
   --backbone-lr-mult M lr do backbone = M × lr da cabeça (1 = igual);
+  --init-seed S        separa a semente da inicialização (e ordem dos lotes/aumento) da do sorteio dos k (--seed);
   --k k10 / sementes > 2  sorteios extras em splits_ext.json (gerado por splits_ext.py; k5 de 0–2 idêntico ao splits.json).
 
 uso: python gate1/train.py --csv ... --cache ... --fold 0 --seed 0 --k k5 --out runs/R_k5_f0_s0
@@ -172,6 +173,8 @@ def main():
     ap.add_argument("--csv", required=True); ap.add_argument("--cache", required=True)
     ap.add_argument("--splits", default=str(pathlib.Path(__file__).with_name("splits.json")))
     ap.add_argument("--fold", type=int, required=True); ap.add_argument("--seed", type=int, required=True)
+    ap.add_argument("--init-seed", type=int, default=None,
+                    help="semente da inicialização/embaralhamento/aumento (padrão = --seed); --seed continua escolhendo o sorteio dos k")
     ap.add_argument("--k", choices=["k5", "k10", "k0", "all"], default="k5")
     ap.add_argument("--arm", default="R")
     ap.add_argument("--out", required=True)
@@ -204,7 +207,9 @@ def main():
     if (out / "run.json").exists() or (out / "preds_test.csv").exists():
         raise SystemExit(f"{out} já tem um treino/teste: use outra pasta (nada é sobrescrito)")
     out.mkdir(parents=True, exist_ok=True)
-    random.seed(a.seed); np.random.seed(a.seed); torch.manual_seed(a.seed)
+    if a.init_seed is None:
+        a.init_seed = a.seed  # padrão = receita original: a mesma semente sorteia os k e inicializa
+    random.seed(a.init_seed); np.random.seed(a.init_seed); torch.manual_seed(a.init_seed)
     torch.backends.cudnn.benchmark = False  # reprodutibilidade aproximada (deterministic total deixaria a conv3d lenta)
     sp = load_splits(a.splits); fo = sp["folds"][a.fold]
     sha = hashlib.sha256(pathlib.Path(a.csv).read_bytes()).hexdigest()
@@ -220,7 +225,8 @@ def main():
         rs = random.Random(0)
         tr = [c for c in tr if c["cls"] < 3] + rs.sample([c for c in tr if c["cls"] == 3], a.smoke)
         va = rs.sample(va, min(a.smoke, len(va))); te = rs.sample(te, min(a.smoke, len(te))); a.epochs = 2
-    cfg = {**vars(a), "balance": BALANCE_BAL if a.balanced else BALANCE, "hub": HUB, "cache_meta": meta, "train": summary(tr), "val": summary(va), "test_drivers": fo["test"], "dev": sp["dev"]}
+    draw_sha = hashlib.sha256(json.dumps(sorted(keep)).encode()).hexdigest()  # episódios-alvo sorteados
+    cfg = {**vars(a), "draw_sha256": draw_sha, "balance": BALANCE_BAL if a.balanced else BALANCE, "hub": HUB, "cache_meta": meta, "train": summary(tr), "val": summary(va), "test_drivers": fo["test"], "dev": sp["dev"]}
     print(json.dumps({k: cfg[k] for k in ("arm", "k", "fold", "seed", "train", "val")}, ensure_ascii=False), flush=True)
 
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -228,10 +234,10 @@ def main():
     ds_tr = Windows(tr, a.cache, True)
     if a.balanced:
         dl_tr = torch.utils.data.DataLoader(ds_tr, batch_sampler=BalancedBatches(
-            [c["cls"] for c in tr], a.batch, len(tr) // a.batch, a.seed), **common)
+            [c["cls"] for c in tr], a.batch, len(tr) // a.batch, a.init_seed), **common)
     else:
         dl_tr = torch.utils.data.DataLoader(ds_tr, batch_size=a.batch, shuffle=True, drop_last=True,
-                                            generator=torch.Generator().manual_seed(a.seed), **common)
+                                            generator=torch.Generator().manual_seed(a.init_seed), **common)
     dl_va = torch.utils.data.DataLoader(Windows(va, a.cache, False), batch_size=a.batch, shuffle=False, **common)
     mk_eval = lambda chs: torch.utils.data.DataLoader(Windows(chs, a.cache, False), batch_size=a.batch, shuffle=False, **common)
 
